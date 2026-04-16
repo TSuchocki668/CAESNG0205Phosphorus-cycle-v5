@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: transparent; }
+
+#diagram-container {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  display: block;
+  margin: 0 auto;
+}
+svg { display: block; width: 100%; height: auto; }
+
+.clickable { cursor: pointer; }
+.node-rect { transition: filter 0.15s ease; }
+.clickable:hover .node-rect {
+  filter: brightness(1.14) drop-shadow(0 0 7px rgba(0,0,0,0.28));
+}
+.arrow-line { transition: opacity 0.15s ease; }
+.clickable:hover .arrow-line { opacity: 0.65; }
+.arrow-hit { fill: none; stroke: transparent; stroke-width: 18; }
+
+#popup {
+  display: none;
+  position: absolute;
+  width: 258px;
+  background: white;
+  border-radius: 9px;
+  box-shadow: 0 5px 24px rgba(0,0,0,0.15), 0 1px 5px rgba(0,0,0,0.07);
+  z-index: 100;
+  font-family: Georgia, 'Times New Roman', serif;
+  overflow: hidden;
+  animation: popIn 0.15s ease;
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+#popup-bar { height: 7px; }
+#popup-inner { padding: 13px 14px 15px; }
+#popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#popup-title {
+  font-weight: bold;
+  font-size: 12.5px;
+  color: #1a1a1a;
+  line-height: 1.35;
+}
+#popup-close {
+  cursor: pointer;
+  font-size: 20px;
+  color: #bbb;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+}
+#popup-close:hover { color: #555; }
+#popup-content {
+  font-size: 11.5px;
+  color: #454545;
+  line-height: 1.68;
+}
+</style>
+</head>
+<body>
+<div id="diagram-container">
+
+<svg id="phosphorus-svg" viewBox="0 0 680 710" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+<defs>
+  <marker id="mT" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#2A9D8F"/>
+  </marker>
+  <marker id="mBr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#7A5C3A"/>
+  </marker>
+  <marker id="mBl" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#457B9D"/>
+  </marker>
+  <!-- Paths for textPath labels -->
+  <path id="plantsToSoil" d="M 192 153 L 298 302"/>
+  <marker id="mM" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#1A7A8C"/>
+  </marker>
+</defs>
+
+<!-- Background -->
+<rect width="680" height="710" fill="#FAFAF7"/>
+
+<!-- Terrestrial loop highlight -->
+<rect x="90" y="88" width="480" height="186" rx="16" fill="#E8F6F4" opacity="0.45"/>
+
+<!-- ==============================
+     TITLE
+     ============================== -->
+<text x="340" y="34" text-anchor="middle" font-size="18" font-weight="bold" fill="#2C2C2C">The Phosphorus Cycle</text>
+<text x="340" y="54" text-anchor="middle" font-size="12" font-style="italic" fill="#555">Phosphorus cycles through rock, water, soil, and living things, with no atmospheric gas phase</text>
+
+<!-- Zone label: terrestrial -->
+<text x="107" y="103" font-size="9" font-weight="bold" fill="#2A9D8F" letter-spacing="0.5">TERRESTRIAL CYCLE</text>
+
+<!-- Zone label: marine — moved above Ocean box -->
+<text x="604" y="293" text-anchor="middle" font-size="9" font-weight="bold" fill="#1A7A8C" letter-spacing="0.5">MARINE CYCLE</text>
+
+<!-- Click hint -->
+<text x="340" y="71" text-anchor="middle" font-size="9" font-style="italic" fill="#aaa">Click any node or arrow to learn more</text>
+
+<!-- ===================== NODES ===================== -->
+
+<!-- Rock -->
+<g id="node-rock" class="clickable" onclick="showPopup('node-rock', event)">
+  <rect x="25" y="302" width="110" height="46" rx="8" fill="#7A6040" class="node-rect"/>
+  <text x="80" y="321" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Rock</text>
+  <text x="80" y="338" text-anchor="middle" font-size="10" font-style="italic" fill="#F0E8D8">mineral source</text>
+</g>
+
+<!-- Soil Phosphate -->
+<g id="node-soil" class="clickable" onclick="showPopup('node-soil', event)">
+  <rect x="268" y="302" width="144" height="46" rx="8" fill="#C8914A" class="node-rect"/>
+  <text x="340" y="321" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Soil Phosphate</text>
+  <text x="340" y="338" text-anchor="middle" font-size="10" font-style="italic" fill="white">PO&#x2084;&#xB3;&#x207B; ions</text>
+</g>
+
+<!-- Ocean -->
+<g id="node-ocean" class="clickable" onclick="showPopup('node-ocean', event)">
+  <rect x="540" y="302" width="128" height="46" rx="8" fill="#457B9D" class="node-rect"/>
+  <text x="604" y="321" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Ocean</text>
+  <text x="604" y="338" text-anchor="middle" font-size="10" font-style="italic" fill="white">dissolved PO&#x2084;</text>
+</g>
+
+<!-- Plants -->
+<g id="node-plants" class="clickable" onclick="showPopup('node-plants', event)">
+  <rect x="115" y="107" width="120" height="46" rx="8" fill="#2A9D8F" class="node-rect"/>
+  <text x="175" y="126" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Plants</text>
+  <text x="175" y="143" text-anchor="middle" font-size="10" font-style="italic" fill="white">DNA, RNA, ATP</text>
+</g>
+
+<!-- Animals -->
+<g id="node-animals" class="clickable" onclick="showPopup('node-animals', event)">
+  <rect x="445" y="107" width="110" height="46" rx="8" fill="#2A9D8F" class="node-rect"/>
+  <text x="500" y="126" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Animals</text>
+  <text x="500" y="143" text-anchor="middle" font-size="10" font-style="italic" fill="white">bones, tissues</text>
+</g>
+
+<!-- Decomposers -->
+<g id="node-decomposers" class="clickable" onclick="showPopup('node-decomposers', event)">
+  <rect x="278" y="187" width="124" height="46" rx="8" fill="#2A9D8F" class="node-rect"/>
+  <text x="340" y="206" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Decomposers</text>
+  <text x="340" y="223" text-anchor="middle" font-size="10" font-style="italic" fill="white">bacteria and fungi</text>
+</g>
+
+<!-- Marine Organisms -->
+<g id="node-marine" class="clickable" onclick="showPopup('node-marine', event)">
+  <rect x="540" y="410" width="128" height="46" rx="8" fill="#1A7A8C" class="node-rect"/>
+  <text x="604" y="429" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Marine Organisms</text>
+  <text x="604" y="446" text-anchor="middle" font-size="10" font-style="italic" fill="#C8EAF0">phytoplankton, etc.</text>
+</g>
+
+<!-- Deep Sediment -->
+<g id="node-sediment" class="clickable" onclick="showPopup('node-sediment', event)">
+  <rect x="540" y="500" width="128" height="46" rx="8" fill="#4A6572" class="node-rect"/>
+  <text x="604" y="519" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Deep Sediment</text>
+  <text x="604" y="536" text-anchor="middle" font-size="10" font-style="italic" fill="#BDD5E0">limits productivity</text>
+</g>
+
+<!-- ===================== ARROWS — TERRESTRIAL LOOP ===================== -->
+
+<!-- Plants to Animals — consumption -->
+<g id="arrow-consumption" class="clickable" onclick="showPopup('arrow-consumption', event)">
+  <path class="arrow-line" d="M 235 130 L 435 130" stroke="#2A9D8F" stroke-width="2.5" fill="none" marker-end="url(#mT)"/>
+  <path class="arrow-hit" d="M 235 130 L 435 130"/>
+  <text x="335" y="120" text-anchor="middle" font-size="10" font-style="italic" fill="#2A9D8F">Consumption</text>
+</g>
+
+<!-- Animals to Decomposers — death and excretion
+     Arrow: (500,153) → (404,187). Label now horizontal above midpoint. -->
+<g id="arrow-death" class="clickable" onclick="showPopup('arrow-death', event)">
+  <path class="arrow-line" d="M 500 153 L 404 187" stroke="#2A9D8F" stroke-width="2.5" fill="none" marker-end="url(#mT)"/>
+  <path class="arrow-hit" d="M 500 153 L 404 187"/>
+  <text x="466" y="175" text-anchor="start" font-size="10" font-style="italic" fill="#2A9D8F">Death and excretion</text>
+</g>
+
+<!-- Decomposers to Soil — straight down -->
+<g id="arrow-decomp" class="clickable" onclick="showPopup('arrow-decomp', event)">
+  <path class="arrow-line" d="M 340 233 L 340 293" stroke="#2A9D8F" stroke-width="2.5" fill="none" marker-end="url(#mT)"/>
+  <path class="arrow-hit" d="M 340 233 L 340 293"/>
+  <text x="357" y="268" font-size="10" font-style="italic" fill="#2A9D8F">Decomposition</text>
+  <text x="357" y="281" font-size="9" fill="#2A9D8F">days to years</text>
+</g>
+
+<!-- Soil to Plants — diagonal. Label now horizontal, right of arrow. -->
+<g id="arrow-uptake" class="clickable" onclick="showPopup('arrow-uptake', event)">
+  <path class="arrow-line" d="M 298 302 L 193 153" stroke="#2A9D8F" stroke-width="2.5" fill="none" marker-end="url(#mT)"/>
+  <path class="arrow-hit" d="M 298 302 L 193 153"/>
+  <text font-size="10" font-style="italic" fill="#2A9D8F" dy="-8">
+    <textPath href="#plantsToSoil" startOffset="15%">Plant uptake</textPath>
+  </text>
+</g>
+
+<!-- ===================== ARROWS — GEOLOGICAL ROW ===================== -->
+
+<!-- Rock to Soil — weathering -->
+<g id="arrow-weathering" class="clickable" onclick="showPopup('arrow-weathering', event)">
+  <path class="arrow-line" d="M 135 325 L 258 325" stroke="#7A5C3A" stroke-width="2" stroke-dasharray="6,3" fill="none" marker-end="url(#mBr)"/>
+  <path class="arrow-hit" d="M 135 325 L 258 325"/>
+  <text x="196" y="315" text-anchor="middle" font-size="10" font-style="italic" fill="#7A5C3A">Weathering</text>
+  <text x="196" y="348" text-anchor="middle" font-size="9" fill="#7A5C3A">thousands of years</text>
+</g>
+
+<!-- Soil to Ocean — runoff -->
+<g id="arrow-runoff" class="clickable" onclick="showPopup('arrow-runoff', event)">
+  <path class="arrow-line" d="M 412 325 L 530 325" stroke="#457B9D" stroke-width="2" stroke-dasharray="6,3" fill="none" marker-end="url(#mBl)"/>
+  <path class="arrow-hit" d="M 412 325 L 530 325"/>
+  <text x="471" y="315" text-anchor="middle" font-size="10" font-style="italic" fill="#457B9D">Runoff</text>
+  <text x="471" y="348" text-anchor="middle" font-size="9" fill="#457B9D">one-way loss</text>
+</g>
+
+<!-- Guano return — curved dashed arc below geological row, Ocean → Soil -->
+<g id="arrow-guano" class="clickable" onclick="showPopup('arrow-guano', event)">
+  <path class="arrow-line" d="M 545 348 Q 440 395 340 348" stroke="#2A9D8F" stroke-width="1.8" stroke-dasharray="3,4" fill="none" marker-end="url(#mT)"/>
+  <path class="arrow-hit" d="M 545 348 Q 440 395 340 348"/>
+  <text x="440" y="388" text-anchor="middle" font-size="9" font-style="italic" fill="#2A9D8F">Guano return (seabirds)</text>
+  <text x="440" y="399" text-anchor="middle" font-size="9" fill="#2A9D8F">seasonal to annual</text>
+</g>
+
+<!-- ===================== ARROWS — MARINE SECTION ===================== -->
+
+<!-- Ocean to Marine Organisms (right arrow — uptake) and return (left arrow) -->
+<g id="arrow-exchange" class="clickable" onclick="showPopup('arrow-exchange', event)">
+  <!-- Uptake: right arrow down -->
+  <path class="arrow-line" d="M 618 348 L 618 410" stroke="#1A7A8C" stroke-width="2" fill="none" marker-end="url(#mM)"/>
+  <path class="arrow-hit" d="M 618 348 L 618 410"/>
+  <!-- Return: left arrow up -->
+  <path class="arrow-line" d="M 590 410 L 590 348" stroke="#1A7A8C" stroke-width="2" fill="none" marker-end="url(#mM)"/>
+  <path class="arrow-hit" d="M 590 410 L 590 348"/>
+  <!-- Labels close to their arrows -->
+  <text x="634" y="384" font-size="9" font-style="italic" fill="#1A7A8C">Uptake</text>
+  <text x="582" y="376" text-anchor="end" font-size="9" font-style="italic" fill="#1A7A8C">Nutrient</text>
+  <text x="582" y="388" text-anchor="end" font-size="9" font-style="italic" fill="#1A7A8C">return</text>
+</g>
+
+<!-- Marine Organisms to Deep Sediment — sinking and burial -->
+<g id="arrow-sinking" class="clickable" onclick="showPopup('arrow-sinking', event)">
+  <path class="arrow-line" d="M 604 456 L 604 491" stroke="#457B9D" stroke-width="2" fill="none" marker-end="url(#mBl)"/>
+  <path class="arrow-hit" d="M 604 456 L 604 491"/>
+  <text x="634" y="477" font-size="9" font-style="italic" fill="#457B9D">Sinking,</text>
+  <text x="634" y="490" font-size="9" fill="#457B9D">burial</text>
+</g>
+
+<!-- Deep Sediment to Rock — tectonic uplift -->
+<g id="arrow-tectonic" class="clickable" onclick="showPopup('arrow-tectonic', event)">
+  <path class="arrow-line" d="M 540 523 C 540 600 80 600 80 348" stroke="#7A5C3A" stroke-width="2" stroke-dasharray="8,4" fill="none" marker-end="url(#mBr)"/>
+  <path class="arrow-hit" d="M 540 523 C 540 600 80 600 80 348"/>
+  <text x="340" y="592" text-anchor="middle" font-size="10" font-style="italic" fill="#7A5C3A">Tectonic uplift</text>
+  <text x="340" y="605" text-anchor="middle" font-size="9" fill="#7A5C3A">tens to hundreds of millions of years</text>
+</g>
+
+<!-- ===================== LEGEND — 2 rows ===================== -->
+<rect x="30" y="617" width="618" height="44" rx="7" fill="white" stroke="#ddd" stroke-width="1"/>
+
+<!-- Row 1 -->
+<line x1="42"  y1="633" x2="70"  y2="633" stroke="#2A9D8F" stroke-width="2.5"/>
+<polygon points="70,629.5 80,633 70,636.5" fill="#2A9D8F"/>
+<text x="85" y="637" font-size="9" fill="#444">Biological cycling</text>
+
+<line x1="206" y1="633" x2="234" y2="633" stroke="#1A7A8C" stroke-width="2"/>
+<polygon points="234,629.5 244,633 234,636.5" fill="#1A7A8C"/>
+<text x="249" y="637" font-size="9" fill="#444">Marine cycling</text>
+
+<line x1="366" y1="633" x2="394" y2="633" stroke="#7A5C3A" stroke-width="2" stroke-dasharray="6,3"/>
+<polygon points="394,629.5 404,633 394,636.5" fill="#7A5C3A"/>
+<text x="409" y="637" font-size="9" fill="#444">Geological pathway</text>
+
+<!-- Row 2 -->
+<line x1="42"  y1="650" x2="70"  y2="650" stroke="#457B9D" stroke-width="2" stroke-dasharray="6,3"/>
+<polygon points="70,646.5 80,650 70,653.5" fill="#457B9D"/>
+<text x="85" y="654" font-size="9" fill="#444">One-way loss</text>
+
+<line x1="206" y1="650" x2="234" y2="650" stroke="#2A9D8F" stroke-width="1.8" stroke-dasharray="3,4"/>
+<polygon points="234,646.5 244,650 234,653.5" fill="#2A9D8F"/>
+<text x="249" y="654" font-size="9" fill="#444">Guano return (seabirds)</text>
+
+<!-- Tagline as signature, below all diagram content -->
+<text x="10" y="698" text-anchor="start" font-size="11" font-style="italic" fill="#888">Environmental Science through Nature's Genius</text>
+
+</svg>
+
+<!-- Popup -->
+<div id="popup">
+  <div id="popup-bar"></div>
+  <div id="popup-inner">
+    <div id="popup-header">
+      <span id="popup-title"></span>
+      <span id="popup-close" onclick="closePopup()">&#215;</span>
+    </div>
+    <p id="popup-content"></p>
+  </div>
+</div>
+
+</div>
+
+<script>
+const popupData = {
+  'node-rock': {
+    color: '#7A6040',
+    title: 'Apatite: Where Phosphorus Begins',
+    content: "Most of Earth's phosphorus is locked in apatite, a calcium phosphate mineral found in igneous and sedimentary rock. Apatite is also the mineral that makes up tooth enamel and forms a major component of bone, so the phosphorus cycle that begins in ancient rock ends up forming your skeleton. Known phosphate rock reserves are concentrated in just a few countries, and at current mining rates, high-grade deposits could be significantly depleted within a century. Modern agriculture depends heavily on these mined reserves, linking global food production to a finite geological resource.\n\nGuano, the accumulated droppings of seabirds and bats, is another concentrated phosphorus source. In the 19th century, massive guano deposits on the Chincha Islands off the coast of Peru were extracted at industrial scale to fertilize European and American agricultural fields, one of the earliest examples of humans accelerating the movement of phosphorus through the cycle."
+  },
+  'node-soil': {
+    color: '#C8914A',
+    title: 'The Scarcest Nutrient',
+    content: "Phosphorus is often the single factor limiting plant growth in terrestrial ecosystems. Even where it is present in soil, much of it is locked in forms that roots cannot directly absorb. Plants have co-evolved with mycorrhizal fungi that produce phosphatase enzymes, breaking organic phosphorus compounds into absorbable ions and greatly extending a plant's phosphorus-gathering reach into soil volumes roots could not otherwise access."
+  },
+  'node-plants': {
+    color: '#2A9D8F',
+    title: "Phosphorus at Life's Core",
+    content: "Every strand of DNA in every living cell has a backbone built from alternating phosphate groups and sugar molecules. ATP, the molecule that powers virtually every cellular process, transfers energy by adding and releasing phosphate groups in a continuous cycle. Without phosphorus, cells cannot store genetic information, copy it, or power the reactions that use it."
+  },
+  'node-animals': {
+    color: '#2A9D8F',
+    title: 'From Rock to Skeleton',
+    content: "About 85 percent of the phosphorus in the human body is stored in bones and teeth as hydroxyapatite, a crystalline calcium phosphate mineral in the same family as the rock where every phosphorus atom began its journey. The remaining 15 percent is distributed across every cell, forming the phospholipid membranes that enclose each cell and participating in DNA replication and energy metabolism."
+  },
+  'node-decomposers': {
+    color: '#2A9D8F',
+    title: 'Fierce Competition for a Scarce Element',
+    content: "Decomposers compete intensely for phosphorus because it is often scarce and essential for their growth, just as it is for plants. Many produce phosphatase enzymes that release phosphate directly from organic compounds in leaf litter and soil. Mycorrhizal fungi are particularly effective, with hyphal threads fine enough to access phosphate ions in pores too small for root hairs to enter, extending meters from a single root tip."
+  },
+  'node-ocean': {
+    color: '#457B9D',
+    title: 'Trace Amounts, System Control',
+    content: "Dissolved phosphate concentrations in the open ocean surface are extremely low, often around 0.001 milligrams per liter. Because phosphorus is required for DNA, cell membranes, and energy transfer, even small changes in its availability can limit how much phytoplankton can grow. This limitation helps explain why vast regions of the open ocean remain relatively low in biological productivity.\n\nWhen surface phosphorus runs low, phytoplankton growth slows, and less carbon is captured from the atmosphere and transferred into the deep ocean. In this way, a trace nutrient helps regulate the productivity of the entire ocean system."
+  },
+  'node-marine': {
+    color: '#1A7A8C',
+    title: 'The Redfield Ratio',
+    content: "In the 1930s, oceanographer Alfred Redfield discovered that marine organisms consistently contain carbon, nitrogen, and phosphorus in a ratio of about 106:16:1 by atom count. Many regions of the ocean hold these dissolved nutrients in nearly the same ratio.\n\nThis pattern suggests a powerful idea: life has shaped ocean chemistry as much as ocean chemistry has shaped life."
+  },
+  'node-sediment': {
+    color: '#4A6572',
+    title: 'Where Productivity Depends on the Past',
+    content: "Where deep ocean water rises to the surface in upwelling zones, off the coasts of Peru and Chile for example, ancient phosphorus-rich sediments re-enter the biological cycle. These cold, nutrient-dense waters support some of the most biologically productive marine ecosystems on Earth, sustaining dense populations of phytoplankton, fish, seabirds, and marine mammals. When upwelling weakens during El Niño events, these ecosystems can shift dramatically within a season, revealing how directly marine productivity depends on the return of long-buried phosphorus."
+  },
+  'arrow-weathering': {
+    color: '#7A5C3A',
+    title: 'Plants Accelerate Their Own Supply',
+    content: "Plants contribute to weathering. Their roots release organic acids that dissolve phosphate from surrounding minerals, accelerating the release of an element that would otherwise take thousands of years to become available in soil. Some plants produce dense clusters of root hairs called cluster roots, which greatly increase acid release into surrounding soil."
+  },
+  'arrow-uptake': {
+    color: '#2A9D8F',
+    title: 'The Mycorrhizal Partnership',
+    content: "Up to 80 percent of all plant species form partnerships with mycorrhizal fungi for phosphorus acquisition. The plant supplies the fungus with sugars produced through photosynthesis; the fungus supplies the plant with phosphate gathered from across a vast underground network. This exchange is so ancient and widespread that it may have been essential to the colonization of land by plants more than 400 million years ago."
+  },
+  'arrow-consumption': {
+    color: '#2A9D8F',
+    title: 'Phosphorus Through Food Webs',
+    content: "As animals consume plants, phosphorus moves through food webs without entering the atmosphere at any stage. Unlike carbon and nitrogen, which cycle partly as gases, phosphorus moves across landscapes primarily as ions and organic compounds, making local cycling efficiency especially important. Each organism retains what it needs and releases the rest through excretion or decomposition."
+  },
+  'arrow-death': {
+    color: '#2A9D8F',
+    title: 'Returning Phosphorus to Circulation',
+    content: "Animal excretion returns phosphorus to soil continuously throughout an organism's life, often in forms that plants can absorb relatively quickly. When animals die, decomposers break down tissues and bones over weeks to years, releasing phosphorus back into the soil. Bone, as dense crystalline hydroxyapatite, decomposes more slowly than soft tissue, making it a slow-release reservoir in the soil system."
+  },
+  'arrow-decomp': {
+    color: '#2A9D8F',
+    title: 'Speed Determines Productivity',
+    content: "How quickly decomposers return phosphorus to soil shapes how productive an ecosystem can be. In tropical forests, warmth and moisture drive decomposition so rapidly that most phosphorus is held in living tissue rather than soil at any given moment. When a tree falls, decomposers move in within hours, and the phosphorus it contained may be back in a living root within weeks. In slower, colder systems, phosphorus can remain locked in dead material for years, limiting new growth."
+  },
+  'arrow-runoff': {
+    color: '#457B9D',
+    title: 'Mining Accelerates the One-Way Loss',
+    content: "Humans mine phosphate rock to produce fertilizer and apply it to agricultural fields. Much of that phosphorus washes into rivers and reaches the ocean far faster than natural weathering rates produce. When excess phosphorus enters lakes and coastal waters, it can trigger algal blooms that deplete oxygen and harm aquatic life. Recovering phosphorus from wastewater and food waste before it reaches waterways is increasingly recognized as one of the more important resource challenges in long-term agricultural sustainability.\n\nSeabirds provide one small natural counterpoint to this one-way loss. By feeding in the ocean and depositing guano on land, they return a modest but real stream of ocean phosphorus to terrestrial systems."
+  },
+  'arrow-guano': {
+    color: '#2A9D8F',
+    title: 'The Seabird Loop',
+    content: "Seabirds feed in the ocean, absorbing phosphorus through fish and other marine organisms. When they rest and nest on land, they deposit that phosphorus as guano. Islands and coastal areas where large seabird colonies nest can accumulate phosphorus-rich deposits over centuries.\n\nThis pathway is modest compared to the one-way geological loss, but it represents one of the few natural mechanisms that partially returns ocean phosphorus to terrestrial systems. Marine mammals and migratory fish such as salmon carry out a similar transfer when they move from ocean to freshwater and land."
+  },
+  'arrow-exchange': {
+    color: '#1A7A8C',
+    title: 'Speed of the Marine Loop',
+    content: "The marine biological cycle of phosphorus operates on timescales of days to weeks, comparable to the fastest biological loops on land. A phosphate ion absorbed by a phytoplankton cell today may be released back into the water by a decomposing bacterium within ten days. This rapid cycling sustains surface ocean productivity even where absolute phosphorus concentrations are extraordinarily low."
+  },
+  'arrow-sinking': {
+    color: '#457B9D',
+    title: 'The Biological Pump',
+    content: "When marine organisms sink before decomposing, they carry carbon and phosphorus from the surface into the deep ocean. Oceanographers call this process the biological pump, a key mechanism linking ocean biology to Earth's long-term carbon balance. The strength of the biological pump is strongly influenced by how much phosphorus is available in surface waters, connecting the phosphorus cycle to climate."
+  },
+  'arrow-tectonic': {
+    color: '#7A5C3A',
+    title: 'Mountains Made of Ancient Ocean Floors',
+    content: "The limestone and phosphate-rich sedimentary rocks exposed in the Himalayas, the Andes, and the Appalachians were once ocean floors. As tectonic forces lifted these rocks above sea level over tens of millions of years, weathering began releasing their stored phosphorus back into the terrestrial cycle. The rise of the Himalayas over the past 50 million years has contributed nutrients that influence the chemistry of the Indian Ocean."
+  }
+};
+
+function showPopup(id, event) {
+  event.stopPropagation();
+  const data = popupData[id];
+  if (!data) return;
+
+  document.getElementById('popup-bar').style.background = data.color;
+  document.getElementById('popup-title').textContent = data.title;
+  const contentEl = document.getElementById('popup-content');
+  contentEl.innerHTML = data.content
+    .split('\n\n')
+    .map(p => `<p style="margin-bottom:7px">${p}</p>`)
+    .join('');
+
+  const popup = document.getElementById('popup');
+  const container = document.getElementById('diagram-container');
+  const cRect = container.getBoundingClientRect();
+
+  let x = event.clientX - cRect.left;
+  let y = event.clientY - cRect.top;
+
+  const pw = 258, ph = 190;
+  x = (x + pw + 18 > cRect.width) ? x - pw - 12 : x + 14;
+  y = Math.max(6, Math.min(y - 20, cRect.height - ph - 6));
+
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+  popup.style.display = 'block';
+}
+
+function closePopup() {
+  document.getElementById('popup').style.display = 'none';
+}
+
+document.getElementById('diagram-container').addEventListener('click', function(e) {
+  const popup = document.getElementById('popup');
+  if (popup.style.display !== 'none' && !popup.contains(e.target)) {
+    closePopup();
+  }
+});
+</script>
+</body>
+</html>
